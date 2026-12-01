@@ -28,6 +28,8 @@ typedef struct {
     unsigned char usbcharge;
     unsigned char clock_game;
     unsigned char clock_vsh;
+    unsigned char overclock_table;
+    unsigned char overclock_cleanup;
     unsigned char wpa2;
     unsigned char launcher;
     unsigned char highmem;
@@ -108,6 +110,34 @@ static struct {
     0,
     &(cfw_config.clock_vsh),
     CLOCK_OPTIONS
+};
+
+static struct {
+    char* description;
+    unsigned char max_options;
+    unsigned char selection;
+    unsigned char* config_ptr;
+    char* options[3];
+} overclock_table = {
+    "Overclock Values",
+    3,
+    0,
+    &(cfw_config.overclock_table),
+    {"Auto", "Table 1", "Table 2"}
+};
+
+static struct {
+    char* description;
+    unsigned char max_options;
+    unsigned char selection;
+    unsigned char* config_ptr;
+    char* options[MAX_BOOLEAN_OPTIONS];
+} overclock_cleanup = {
+    "Overclock Cleanup",
+    MAX_BOOLEAN_OPTIONS,
+    0,
+    &(cfw_config.overclock_cleanup),
+    BOOLEAN_OPTIONS
 };
 
 static struct {
@@ -400,6 +430,8 @@ settings_entry** ark_conf_entries = NULL;
 settings_entry* ark_conf_entries_1k[] = {
     (settings_entry*)&clock_game,
     (settings_entry*)&clock_vsh,
+    (settings_entry*)&overclock_table,
+    (settings_entry*)&overclock_cleanup,
     (settings_entry*)&wpa2,
     (settings_entry*)&launcher,
     (settings_entry*)&mscache,
@@ -422,6 +454,8 @@ settings_entry* ark_conf_entries_slim[] = {
     (settings_entry*)&usbcharge,
     (settings_entry*)&clock_game,
     (settings_entry*)&clock_vsh,
+    (settings_entry*)&overclock_table,
+    (settings_entry*)&overclock_cleanup,
     (settings_entry*)&wpa2,
     (settings_entry*)&launcher,
     (settings_entry*)&highmem,
@@ -445,6 +479,8 @@ settings_entry* ark_conf_entries_go[] = {
     (settings_entry*)&usbcharge,
     (settings_entry*)&clock_game,
     (settings_entry*)&clock_vsh,
+    (settings_entry*)&overclock_table,
+    (settings_entry*)&overclock_cleanup,
     (settings_entry*)&wpa2,
     (settings_entry*)&launcher,
     (settings_entry*)&highmem,
@@ -470,6 +506,8 @@ settings_entry* ark_conf_entries_street[] = {
     (settings_entry*)&usbcharge,
     (settings_entry*)&clock_game,
     (settings_entry*)&clock_vsh,
+    (settings_entry*)&overclock_table,
+    (settings_entry*)&overclock_cleanup,
     (settings_entry*)&launcher,
     (settings_entry*)&highmem,
     (settings_entry*)&mscache,
@@ -559,6 +597,12 @@ static unsigned char* configConvert(string conf){
     }
     else if (strcasecmp(conf.c_str(), "wpa2") == 0){
         return &(cfw_config.wpa2);
+    }
+    else if (strncasecmp(conf.c_str(), "overclockvalues", 15) == 0){
+        return &(cfw_config.overclock_table);
+    }
+    else if (strcasecmp(conf.c_str(), "overclock_cleanup") == 0){
+        return &(cfw_config.overclock_cleanup);
     }
     else if (strcasecmp(conf.c_str(), "launcher") == 0){
         return &(cfw_config.launcher);
@@ -654,8 +698,16 @@ static void processConfig(string line, string runlevel, string conf, string enab
     }
     else if (config_ptr != NULL){
         *config_ptr = config;
-        if (strncasecmp(conf.c_str(), "mscache", 7) == 0){
-            char* c = strchr(conf.c_str(), ':');
+        if (strncasecmp(conf.c_str(), "overclockvalues", 15) == 0){
+            const char* c = strchr(conf.c_str(), ':');
+            cfw_config.overclock_table = 0;
+            if (c){
+                if (strcasecmp(c+1, "table1") == 0) cfw_config.overclock_table = 1;
+                else if (strcasecmp(c+1, "table2") == 0) cfw_config.overclock_table = 2;
+            }
+        }
+        else if (strncasecmp(conf.c_str(), "mscache", 7) == 0){
+            const char* c = strchr(conf.c_str(), ':');
             FIX_BOOLEAN(config);
             cfw_config.mscache = config;
             if (config && c){
@@ -665,7 +717,7 @@ static void processConfig(string line, string runlevel, string conf, string enab
             }
         }
         else if (strncasecmp(conf.c_str(), "highmem", 7) == 0){
-            char* c = strchr(conf.c_str(), ':');
+            const char* c = strchr(conf.c_str(), ':');
             FIX_BOOLEAN(config);
             cfw_config.highmem = config;
             if (config && c){
@@ -675,7 +727,7 @@ static void processConfig(string line, string runlevel, string conf, string enab
             }
         }
         else if (strncasecmp(conf.c_str(), "infernocache", 12) == 0){
-            char* c = strchr(conf.c_str(), ':');
+            const char* c = strchr(conf.c_str(), ':');
             FIX_BOOLEAN(config);
             cfw_config.infernocache = config;
             if (config && c){
@@ -684,7 +736,7 @@ static void processConfig(string line, string runlevel, string conf, string enab
             }
         }
         else if (strncasecmp(conf.c_str(), "skiplogos", 9) == 0){
-            char* c = strchr(conf.c_str(), ':');
+            const char* c = strchr(conf.c_str(), ':');
             FIX_BOOLEAN(config);
             cfw_config.skiplogos = config;
             if (config && c){
@@ -693,7 +745,7 @@ static void processConfig(string line, string runlevel, string conf, string enab
             }
         }
         else if (strncasecmp(conf.c_str(), "hidepics", 8) == 0){
-            char* c = strchr(conf.c_str(), ':');
+            const char* c = strchr(conf.c_str(), ':');
             FIX_BOOLEAN(config);
             cfw_config.hidepics = config;
             if (config && c){
@@ -818,6 +870,7 @@ void loadSettings(){
     FIX_BOOLEAN(cfw_config.noled);
     FIX_BOOLEAN(cfw_config.qaflags);
     FIX_BOOLEAN(cfw_config.wpa2);
+    FIX_BOOLEAN(cfw_config.overclock_cleanup);
     FIX_BOOLEAN(cfw_config.vitamute);
 }
 
@@ -866,6 +919,13 @@ void saveSettings(){
         // Save CPU Clock in-vsh
         saveClockSetting(output, "vsh", cfw_config.clock_vsh);
     }
+
+    switch (cfw_config.overclock_table){
+        case 0: output << processSetting("overclockvalues:auto", 1) << endl; break;
+        case 1: output << processSetting("overclockvalues:table1", 1) << endl; break;
+        case 2: output << processSetting("overclockvalues:table2", 1) << endl; break;
+    }
+    output << processSetting("overclock_cleanup", cfw_config.overclock_cleanup) << endl;
 
     output << processSetting("wpa2", cfw_config.wpa2) << endl;
     output << processSetting("launcher", cfw_config.launcher) << endl;
@@ -951,13 +1011,5 @@ void resetCfwSettings() {
     cfw_config.hidedlc = 1;
     cfw_config.vitamute = 1;
     cfw_config.qaflags = 1;
-
     custom_config.clear();
-    custom_config.push_back("\n");
-    custom_config.push_back("# The following games don't like Inferno Cache\n");
-    custom_config.push_back("# Luxor - The Wrath of Set (the other Luxor game works fine)\n");
-    custom_config.push_back("ULUS10201, infernocache, off\n");
-    custom_config.push_back("# Flat-Out Head On (both US and EU)\n");
-    custom_config.push_back("ULUS10328 ULES00968, infernocache, off\n");
-    custom_config.push_back("\n");
 }
