@@ -49,6 +49,9 @@ static char* pEntries[] = {
     (char*) "Go to disc0:/",
 };
 
+// not a local static, those need pthread (disabled in this app)
+static string usb_dev;
+
 SceUID max_options = sizeof(pEntries)/sizeof(pEntries[0]);
 
 BrowserDriver* Browser::ftp_driver = NULL;
@@ -1654,7 +1657,6 @@ void Browser::optionsMenu(){
     Controller* pad = &cont;
     
     if (pEntries[USB_DEV]){
-        static string usb_dev;
     usb_dev = "USB - " + TR( (USB::is_enabled)? "Enabled":"Disabled" );
         pEntries[USB_DEV] = (char*)usb_dev.c_str();
     }
